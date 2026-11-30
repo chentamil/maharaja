@@ -4,323 +4,582 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Little Letter Tracer</title>
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Little Lines — Letter Tracing</title>
 
-  <!-- Bootstrap 5.2.3 -->
-  <link
-    href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css"
-    rel="stylesheet"
-  >
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
   <style>
     :root {
-      --ink: #3b5ccc;
-      --guide: #bfc9da;
-      --page: #f3f7ff;
+      --navy: #172554;
+      --blue: #4565e8;
+      --blue-dark: #304bc0;
+      --mint-dark: #147653;
+      --paper: #f5f7fb;
+      --muted: #75819a;
+      --line: #dce3ef;
+      --guide: #8c9dbb;
     }
+
+    * { box-sizing: border-box; }
 
     body {
       min-height: 100vh;
-      background: var(--page);
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      margin: 0;
+      color: var(--navy);
+      background:
+        radial-gradient(circle at 10% 5%, #e9efff 0, transparent 28rem),
+        var(--paper);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Noto Sans Tamil", "Noto Sans Telugu", sans-serif;
     }
+
+    button { font: inherit; }
+
+    .app-shell {
+      max-width: 1080px;
+      margin: auto;
+      padding: 24px 18px 42px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--navy);
+      font-weight: 800;
+      letter-spacing: -.03em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 14px;
+      color: #fff;
+      background: var(--blue);
+      box-shadow: 0 7px 16px #4565e833;
+      font-size: 21px;
+    }
+
+    .top-note { color: var(--muted); font-size: .9rem; }
 
     .game-card {
-      max-width: 720px;
-      border: 0;
-      border-radius: 24px;
-      box-shadow: 0 12px 36px rgba(37, 65, 120, 0.12);
+      overflow: hidden;
+      border: 1px solid #e8edf5;
+      border-radius: 26px;
+      background: #fff;
+      box-shadow: 0 22px 65px #263b6812;
     }
 
-    .trace-box {
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 24px 28px 18px;
+    }
+
+    .eyebrow {
+      color: var(--blue);
+      font-size: .76rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 4px 0 0;
+      font-size: clamp(1.35rem, 3vw, 1.8rem);
+      font-weight: 800;
+      letter-spacing: -.04em;
+    }
+
+    .language-select {
+      width: auto;
+      min-width: 150px;
+      border-color: var(--line);
+      border-radius: 12px;
+      font-weight: 650;
+    }
+
+    .lesson-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 0 28px 18px;
+    }
+
+    .lesson-info { display: flex; align-items: center; gap: 13px; }
+
+    .letter-chip {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      flex: 0 0 54px;
+      place-items: center;
+      border: 1px solid #e3eaff;
+      border-radius: 17px;
+      color: var(--blue-dark);
+      background: #f0f3ff;
+      font-size: 1.8rem;
+      font-weight: 800;
+      font-family: "Noto Sans Tamil", "Noto Sans Telugu", system-ui, sans-serif;
+    }
+
+    .lesson-word {
+      font-size: 1rem;
+      font-weight: 750;
+      font-family: "Noto Sans Tamil", "Noto Sans Telugu", system-ui, sans-serif;
+    }
+
+    .lesson-hint { margin-top: 2px; color: var(--muted); font-size: .85rem; }
+
+    .progress-wrap { min-width: 150px; text-align: right; }
+    .progress-copy { margin-bottom: 7px; color: var(--muted); font-size: .78rem; font-weight: 700; }
+
+    .progress-track {
+      overflow: hidden;
+      height: 8px;
+      border-radius: 20px;
+      background: #edf1f7;
+    }
+
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #53cfa4, #27a980);
+      transition: width .18s ease;
+    }
+
+    .practice-area { padding: 0 28px 20px; }
+
+    .trace-board {
       position: relative;
-      width: min(100%, 520px);
-      aspect-ratio: 1 / 1;
+      width: min(100%, 610px);
+      aspect-ratio: 1 / .72;
       margin: 0 auto;
       overflow: hidden;
-      border: 3px dashed #d5def0;
+      border: 1px solid #e5eaf3;
       border-radius: 22px;
-      background-color: #fff;
+      background-color: #fcfdff;
       background-image:
-        linear-gradient(to right, transparent 49.8%, #edf1f8 50%, transparent 50.2%),
-        linear-gradient(to bottom, transparent 49.8%, #edf1f8 50%, transparent 50.2%);
+        linear-gradient(to bottom, transparent 49.85%, #edf1f7 50%, transparent 50.15%),
+        radial-gradient(#e6ebf3 .8px, transparent .8px);
+      background-size: 100% 100%, 20px 20px;
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
     }
 
-    #guide, #drawing {
+    #guideSvg, #inkSvg {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-    }
-
-    #guide {
-      color: var(--guide);
+      overflow: hidden;
       pointer-events: none;
     }
 
-    #drawing {
-      pointer-events: none;
-    }
-
-    .letter-guide {
-      font-family: "Noto Sans Tamil", "Noto Sans Telugu", system-ui, sans-serif;
-      font-size: 310px;
-      font-weight: 800;
-      text-anchor: middle;
-      dominant-baseline: central;
+    #guidePath {
       fill: none;
       stroke: var(--guide);
-      stroke-width: 8;
-      stroke-dasharray: 2 12;
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1 13;
+    }
+
+    #inkPath {
+      fill: none;
+      stroke: var(--blue);
+      stroke-width: 16;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
 
-    .word-guide {
-      font-family: "Noto Sans Tamil", "Noto Sans Telugu", system-ui, sans-serif;
-      font-size: 72px;
-      font-weight: 700;
-      text-anchor: middle;
-      dominant-baseline: central;
-      fill: #eef1f7;
-    }
+    .start-dot { fill: #36b989; stroke: white; stroke-width: 4; }
 
-    #drawing {
-      stroke: var(--ink);
-      stroke-width: 15;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .big-letter {
-      font-size: 2.5rem;
+    .start-label {
+      fill: #40516c;
+      font-size: 13px;
       font-weight: 800;
-      color: var(--ink);
+      letter-spacing: .04em;
     }
 
-    .message {
-      min-height: 32px;
-      font-weight: 700;
+    .direction-arrow {
+      fill: #f3a93b;
+      stroke: white;
+      stroke-width: 6;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 3px 3px #17255435);
     }
 
-    .lang-button.active {
-      color: #fff;
-      background: var(--ink);
-      border-color: var(--ink);
+    .board-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: .83rem;
+      text-align: center;
     }
 
-    .instruction {
-      color: #63708a;
+    .footer-arrow { color: #e79b2d; font-size: 1rem; font-weight: 900; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 28px 23px;
+      border-top: 1px solid #edf0f5;
     }
 
-    @media (max-width: 575px) {
-      .letter-guide {
-        font-size: 270px;
-      }
+    .status { min-height: 25px; color: var(--muted); font-size: .9rem; font-weight: 650; }
+    .status.success { color: var(--mint-dark); }
+    .control-buttons { display: flex; gap: 9px; }
+
+    .btn { min-height: 43px; border-radius: 12px; font-weight: 750; }
+
+    .btn-primary {
+      border-color: var(--blue);
+      background: var(--blue);
+      box-shadow: 0 6px 14px #4565e829;
+    }
+
+    .btn-primary:hover { border-color: var(--blue-dark); background: var(--blue-dark); }
+
+    .btn-light { border: 1px solid var(--line); color: #506079; background: #fff; }
+    .btn-light:hover { background: #f5f7fb; }
+
+    .bottom-note { margin: 16px 0 0; color: var(--muted); font-size: .82rem; text-align: center; }
+
+    @media (max-width: 600px) {
+      .app-shell { padding: 16px 12px 28px; }
+      .topbar { margin-bottom: 15px; }
+      .top-note { display: none; }
+      .game-header { align-items: flex-start; padding: 19px 17px 15px; }
+      .language-select { min-width: 122px; font-size: .9rem; }
+      .lesson-row { padding: 0 17px 15px; }
+      .progress-wrap { min-width: 88px; }
+      .practice-area { padding: 0 12px 16px; }
+      .trace-board { aspect-ratio: 1 / .91; border-radius: 17px; }
+      .controls { align-items: flex-start; flex-direction: column; padding: 15px 17px 18px; }
+      .control-buttons { width: 100%; }
+      .control-buttons button { flex: 1; }
+      .letter-chip { width: 47px; height: 47px; flex-basis: 47px; }
     }
   </style>
 </head>
 
 <body>
-  <main class="container py-4 py-md-5">
-    <section class="card game-card mx-auto p-3 p-md-4">
-      <div class="text-center">
-        <h1 class="h2 fw-bold mb-1">✏️ Little Letter Tracer</h1>
-        <p class="instruction mb-3">Choose a language, then trace the dotted letter!</p>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✎</span>
+        <span>Little Lines</span>
+      </div>
+      <div class="top-note">A calm little space to practise writing</div>
+    </header>
+
+    <section class="game-card" aria-label="Letter tracing game">
+      <div class="game-header">
+        <div>
+          <div class="eyebrow">Writing practice</div>
+          <h1>Trace the letter</h1>
+        </div>
+        <label class="visually-hidden" for="languageSelect">Choose language</label>
+        <select class="form-select language-select" id="languageSelect">
+          <option value="en">English</option>
+          <option value="ta">தமிழ்</option>
+          <option value="te">తెలుగు</option>
+        </select>
       </div>
 
-      <div class="d-flex justify-content-center gap-2 flex-wrap mb-4" id="languageButtons">
-        <button class="btn btn-outline-primary lang-button active" data-language="en">English</button>
-        <button class="btn btn-outline-primary lang-button" data-language="ta">தமிழ்</button>
-        <button class="btn btn-outline-primary lang-button" data-language="te">తెలుగు</button>
-      </div>
-
-      <div class="text-center mb-3">
-        <div class="small text-secondary" id="lessonLabel">LETTER 1</div>
-        <div class="big-letter" id="letterTitle">A</div>
-        <div class="text-secondary" id="wordTitle">A is for Apple 🍎</div>
-      </div>
-
-      <div class="trace-box" id="traceBox" aria-label="Trace the dotted letter">
-        <svg id="guide" viewBox="0 0 400 400" aria-hidden="true">
-          <text id="wordGuide" class="word-guide" x="200" y="340"></text>
-          <text id="letterGuide" class="letter-guide" x="200" y="180"></text>
-        </svg>
-        <svg id="drawing" viewBox="0 0 400 400" aria-hidden="true">
-          <path id="tracePath" d=""></path>
-        </svg>
-      </div>
-
-      <div class="text-center mt-3">
-        <div class="message text-success" id="message" aria-live="polite">
-          Touch and drag over the dots ✨
+      <div class="lesson-row">
+        <div class="lesson-info">
+          <div class="letter-chip" id="letterChip">A</div>
+          <div>
+            <div class="lesson-word" id="lessonWord">Apple 🍎</div>
+            <div class="lesson-hint" id="lessonHint">Start at the green dot</div>
+          </div>
         </div>
 
-        <div class="d-flex justify-content-center gap-2 mt-2">
-          <button class="btn btn-outline-secondary" id="clearButton">Clear</button>
-          <button class="btn btn-primary" id="nextButton">Next letter ➜</button>
+        <div class="progress-wrap">
+          <div class="progress-copy" id="progressCopy">LETTER 1 OF 5</div>
+          <div class="progress-track" aria-label="Lesson progress">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
         </div>
+      </div>
 
-        <div class="small text-secondary mt-3">
-          Tip: trace slowly and try to follow the dotted line.
+      <div class="practice-area">
+        <div class="trace-board" id="traceBoard" aria-label="Touch and trace the dotted path">
+          <svg id="guideSvg" viewBox="0 0 600 430" aria-hidden="true">
+            <path id="guidePath"></path>
+            <circle class="start-dot" id="startDot" r="9"></circle>
+            <text class="start-label" id="startLabel">START</text>
+            <polygon class="direction-arrow" id="arrow" points="-20,-17 22,0 -20,17"></polygon>
+          </svg>
+          <svg id="inkSvg" viewBox="0 0 600 430" aria-hidden="true">
+            <path id="inkPath"></path>
+          </svg>
+        </div>
+        <div class="board-footer">
+          <span class="footer-arrow">➜</span>
+          <span>Follow the dots in the arrow’s direction</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="status" id="status" aria-live="polite">
+          Touch the green dot, then follow the path.
+        </div>
+        <div class="control-buttons">
+          <button class="btn btn-light" id="resetButton" type="button">Start over</button>
+          <button class="btn btn-primary" id="nextButton" type="button">Next letter&nbsp; →</button>
         </div>
       </div>
     </section>
+
+    <p class="bottom-note">Every try is good practice. Take your time ⭐</p>
   </main>
 
   <script>
-    // Edit or add lessons here. Each language has its own letter and word.
     const lessons = {
       en: [
-        { letter: "A", word: "Apple 🍎" },
-        { letter: "B", word: "Ball ⚽" },
-        { letter: "C", word: "Cat 🐱" },
-        { letter: "D", word: "Dog 🐶" },
-        { letter: "E", word: "Elephant 🐘" }
+        { letter: "A", word: "Apple 🍎", path: "M 170 340 L 300 80 L 430 340 M 220 240 L 380 240" },
+        { letter: "B", word: "Ball ⚽", path: "M 205 340 L 205 80 C 405 70 425 200 210 210 C 430 200 435 350 205 340" },
+        { letter: "C", word: "Cat 🐱", path: "M 410 125 C 310 35 165 85 155 210 C 143 345 310 390 415 295" },
+        { letter: "D", word: "Dog 🐶", path: "M 205 340 L 205 80 C 500 70 500 350 205 340" },
+        { letter: "E", word: "Elephant 🐘", path: "M 400 85 L 190 85 L 190 340 L 405 340 M 195 210 L 360 210" }
       ],
       ta: [
-        { letter: "அ", word: "அம்மா" },
-        { letter: "ஆ", word: "ஆடு" },
-        { letter: "இ", word: "இலை" },
-        { letter: "ஈ", word: "ஈ" },
-        { letter: "உ", word: "உலகம்" }
+        { letter: "அ", word: "அம்மா", path: "M 170 320 C 190 90 405 80 430 200 C 445 300 350 350 230 320" },
+        { letter: "ஆ", word: "ஆடு", path: "M 170 320 C 190 90 405 80 430 200 C 445 300 350 350 230 320" },
+        { letter: "இ", word: "இலை", path: "M 170 320 C 190 90 405 80 430 200 C 445 300 350 350 230 320" },
+        { letter: "ஈ", word: "ஈ", path: "M 170 320 C 190 90 405 80 430 200 C 445 300 350 350 230 320" },
+        { letter: "உ", word: "உலகம்", path: "M 170 320 C 190 90 405 80 430 200 C 445 300 350 350 230 320" }
       ],
       te: [
-        { letter: "అ", word: "అమ్మ" },
-        { letter: "ఆ", word: "ఆవు" },
-        { letter: "ఇ", word: "ఇల్లు" },
-        { letter: "ఈ", word: "ఈగ" },
-        { letter: "ఉ", word: "ఉడుత" }
+        { letter: "అ", word: "అమ్మ", path: "M 170 320 C 190 90 405 80 430 200 C 445 300 350 350 230 320" },
+        { letter: "ఆ", word: "ఆవు", path: "M 170 320 C 190 90 405 80 430 200 C 445 300 350 350 230 320" },
+        { letter: "ఇ", word: "ఇల్లు", path: "M 170 320 C 190 90 405 80 430 200 C 445 300 350 350 230 320" },
+        { letter: "ఈ", word: "ఈగ", path: "M 170 320 C 190 90 405 80 430 200 C 445 300 350 350 230 320" },
+        { letter: "ఉ", word: "ఉడుత", path: "M 170 320 C 190 90 405 80 430 200 C 445 300 350 350 230 320" }
       ]
     };
 
-    const languageNames = {
-      en: "LETTER",
-      ta: "అక్షరం",
-      te: "అక్షరం"
-    };
+    const board = document.getElementById("traceBoard");
+    const guidePath = document.getElementById("guidePath");
+    const inkPath = document.getElementById("inkPath");
+    const startDot = document.getElementById("startDot");
+    const startLabel = document.getElementById("startLabel");
+    const arrow = document.getElementById("arrow");
+    const status = document.getElementById("status");
 
-    let currentLanguage = "en";
+    let language = "en";
     let lessonIndex = 0;
-    let isDrawing = false;
-    let hasDrawn = false;
-    let points = [];
+    let active = false;
+    let hasStarted = false;
+    let strokes = [];
+    let currentStroke = null;
+    let pathLength = 0;
 
-    const traceBox = document.getElementById("traceBox");
-    const tracePath = document.getElementById("tracePath");
-    const letterGuide = document.getElementById("letterGuide");
-    const wordGuide = document.getElementById("wordGuide");
-    const message = document.getElementById("message");
-
-    function renderLesson() {
-      const lessonList = lessons[currentLanguage];
-      const lesson = lessonList[lessonIndex];
-
-      document.getElementById("lessonLabel").textContent =
-        `${languageNames[currentLanguage]} ${lessonIndex + 1}`;
-
-      document.getElementById("letterTitle").textContent = lesson.letter;
-      document.getElementById("wordTitle").textContent =
-        `${lesson.letter} — ${lesson.word}`;
-
-      letterGuide.textContent = lesson.letter;
-      wordGuide.textContent = lesson.word;
-
-      clearTrace();
+    function currentLesson() {
+      return lessons[language][lessonIndex];
     }
 
-    function getPoint(event) {
-      const rect = traceBox.getBoundingClientRect();
+    function setStatus(text, success = false) {
+      status.textContent = text;
+      status.classList.toggle("success", success);
+    }
+
+    function setArrowAtProgress(progress) {
+      if (!pathLength) return;
+
+      const length = pathLength * progress;
+      const point = guidePath.getPointAtLength(length);
+      const before = guidePath.getPointAtLength(Math.max(0, length - 1));
+      const angle = Math.atan2(point.y - before.y, point.x - before.x) * 180 / Math.PI;
+
+      arrow.setAttribute("transform", `translate(${point.x} ${point.y}) rotate(${angle})`);
+    }
+
+    function drawGuide() {
+      const lesson = currentLesson();
+
+      guidePath.setAttribute("d", lesson.path);
+      inkPath.setAttribute("d", "");
+      strokes = [];
+      currentStroke = null;
+      active = false;
+      hasStarted = false;
+
+      pathLength = guidePath.getTotalLength();
+      const start = guidePath.getPointAtLength(0);
+
+      startDot.setAttribute("cx", start.x);
+      startDot.setAttribute("cy", start.y);
+      startLabel.setAttribute("x", start.x + 14);
+      startLabel.setAttribute("y", start.y - 16);
+
+      // Keep the direction arrow in a fixed position for this lesson.
+      setArrowAtProgress(0.34);
+
+      document.getElementById("letterChip").textContent = lesson.letter;
+      document.getElementById("lessonWord").textContent = lesson.word;
+      document.getElementById("progressCopy").textContent =
+        `LETTER ${lessonIndex + 1} OF ${lessons[language].length}`;
+
+      document.getElementById("progressFill").style.width =
+        `${((lessonIndex + 1) / lessons[language].length) * 100}%`;
+
+      setStatus("Touch the green dot, then follow the path.");
+    }
+
+    function getViewPoint(event) {
+      const rect = board.getBoundingClientRect();
 
       return {
-        x: ((event.clientX - rect.left) / rect.width) * 400,
-        y: ((event.clientY - rect.top) / rect.height) * 400
+        x: ((event.clientX - rect.left) / rect.width) * 600,
+        y: ((event.clientY - rect.top) / rect.height) * 430
       };
     }
 
-    function updatePath() {
-      if (!points.length) {
-        tracePath.setAttribute("d", "");
+    function nearestPathDistance(point) {
+      let nearest = Infinity;
+      let nearestLength = 0;
+      const samples = 180;
+
+      for (let i = 0; i <= samples; i++) {
+        const length = pathLength * i / samples;
+        const p = guidePath.getPointAtLength(length);
+        const distance = Math.hypot(point.x - p.x, point.y - p.y);
+
+        if (distance < nearest) {
+          nearest = distance;
+          nearestLength = length;
+        }
+      }
+
+      return { distance: nearest, progress: nearestLength / pathLength };
+    }
+
+    function renderInk() {
+      const pathStrings = strokes
+        .filter(stroke => stroke.length > 0)
+        .map(stroke => {
+          const commands = stroke.map((point, index) =>
+            `${index === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`
+          );
+          return commands.join(" ");
+        });
+
+      inkPath.setAttribute("d", pathStrings.join(" "));
+    }
+
+    board.addEventListener("pointerdown", event => {
+      event.preventDefault();
+
+      const point = getViewPoint(event);
+      const nearest = nearestPathDistance(point);
+
+      if (!hasStarted && nearest.progress > 0.22) {
+        setStatus("Find the green start dot first 🙂");
         return;
       }
 
-      const pathData = points
-        .map((point, index) =>
-          `${index === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`
-        )
-        .join(" ");
+      active = true;
+      hasStarted = true;
+      currentStroke = [point];
+      strokes.push(currentStroke);
 
-      tracePath.setAttribute("d", pathData);
-    }
-
-    traceBox.addEventListener("pointerdown", event => {
-      event.preventDefault();
-      isDrawing = true;
-      hasDrawn = true;
-      points = [getPoint(event)];
-      traceBox.setPointerCapture(event.pointerId);
-      updatePath();
-      message.textContent = "Keep going—you can do it! ✨";
-      message.classList.remove("text-success");
-      message.classList.add("text-primary");
-    });
-
-    traceBox.addEventListener("pointermove", event => {
-      if (!isDrawing) return;
-      event.preventDefault();
-      points.push(getPoint(event));
-      updatePath();
-    });
-
-    function stopDrawing() {
-      if (!isDrawing) return;
-      isDrawing = false;
-
-      if (hasDrawn) {
-        message.textContent = "Great tracing! ⭐ Try again or go to the next letter.";
-        message.classList.remove("text-primary");
-        message.classList.add("text-success");
+      try {
+        board.setPointerCapture(event.pointerId);
+      } catch (_) {
+        // Pointer capture can fail if the pointer has already ended.
       }
+
+      renderInk();
+      setStatus("Nice! Follow the dotted line.");
+    });
+
+    board.addEventListener("pointermove", event => {
+      if (!active || !currentStroke) return;
+      event.preventDefault();
+
+      const point = getViewPoint(event);
+      const nearest = nearestPathDistance(point);
+
+      currentStroke.push(point);
+      renderInk();
+
+      if (nearest.distance > 42) {
+        setStatus("Look for the dots and bring your finger back to the line.");
+      } else {
+        setStatus("That’s it—keep following the dots!");
+      }
+    });
+
+    function finishTrace() {
+      if (!active) return;
+
+      active = false;
+      currentStroke = null;
+
+      const allPoints = strokes.flat();
+      if (allPoints.length > 2) {
+        const last = allPoints[allPoints.length - 1];
+        const end = guidePath.getPointAtLength(pathLength);
+        const nearEnd = Math.hypot(last.x - end.x, last.y - end.y) < 48;
+
+        if (nearEnd) {
+          setStatus("Lovely tracing! ⭐ Ready for the next letter?", true);
+          return;
+        }
+      }
+
+      setStatus("Good try! Lift and continue, or start over to try again.");
     }
 
-    traceBox.addEventListener("pointerup", stopDrawing);
-    traceBox.addEventListener("pointercancel", stopDrawing);
-    traceBox.addEventListener("lostpointercapture", stopDrawing);
+    board.addEventListener("pointerup", finishTrace);
+    board.addEventListener("pointercancel", finishTrace);
+    board.addEventListener("lostpointercapture", () => {
+      active = false;
+      currentStroke = null;
+    });
 
-    function clearTrace() {
-      points = [];
-      isDrawing = false;
-      hasDrawn = false;
-      tracePath.setAttribute("d", "");
-      message.textContent = "Touch and drag over the dots ✨";
-      message.classList.remove("text-primary");
-      message.classList.add("text-success");
-    }
-
-    document.getElementById("clearButton").addEventListener("click", clearTrace);
+    document.getElementById("resetButton").addEventListener("click", drawGuide);
 
     document.getElementById("nextButton").addEventListener("click", () => {
-      lessonIndex = (lessonIndex + 1) % lessons[currentLanguage].length;
-      renderLesson();
+      lessonIndex = (lessonIndex + 1) % lessons[language].length;
+      drawGuide();
     });
 
-    document.querySelectorAll(".lang-button").forEach(button => {
-      button.addEventListener("click", () => {
-        currentLanguage = button.dataset.language;
-        lessonIndex = 0;
-
-        document.querySelectorAll(".lang-button").forEach(item => {
-          item.classList.toggle("active", item === button);
-        });
-
-        renderLesson();
-      });
+    document.getElementById("languageSelect").addEventListener("change", event => {
+      language = event.target.value;
+      lessonIndex = 0;
+      drawGuide();
     });
 
-    renderLesson();
+    drawGuide();
   </script>
 </body>
 </html>
