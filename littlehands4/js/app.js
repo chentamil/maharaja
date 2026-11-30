@@ -42,7 +42,13 @@
     render() {
       const wrap = $("language-cards");
       wrap.innerHTML = "";
-      LITTLE_HANDS_LANGUAGES.forEach((L) => {
+      [["alphabets", "🔤 Alphabets"], ["numbers", "🔢 Numbers"]].forEach(([cat, title]) => {
+      const list = LITTLE_HANDS_LANGUAGES.filter((L) => (L.category || "alphabets") === cat);
+      if (!list.length) return;
+      const h = document.createElement("h2");
+      h.className = "col-12 category-title"; h.textContent = title;
+      wrap.appendChild(h);
+      list.forEach((L) => {
         const col = document.createElement("div");
         col.className = "col-12 col-sm-6 col-lg-4";
         const btn = document.createElement("button");
@@ -56,6 +62,7 @@
         btn.addEventListener("click", () => App.openLanguage(L.code));
         col.appendChild(btn);
         wrap.appendChild(col);
+      });
       });
     }
   };
@@ -129,6 +136,9 @@
       ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => svg.addEventListener(t, (e) => this.up(e)));
       // Stop page scroll / zoom gestures on iOS while tracing.
       svg.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+      svg.addEventListener("contextmenu", (e) => e.preventDefault()); // long-press menu on Android
+      // Re-measure after rotation / resize so the finger stays under the ink.
+      window.addEventListener("resize", () => { this.ctm = null; });
     },
     reset() {
       this.active.clear();
@@ -140,19 +150,26 @@
         return pts;
       });
     },
+    ctm: null,
     toSvg(e) {
+      if (!this.ctm) this.ctm = Board.svg.getScreenCTM().inverse();
       const pt = Board.svg.createSVGPoint();
       pt.x = e.clientX; pt.y = e.clientY;
-      return pt.matrixTransform(Board.svg.getScreenCTM().inverse());
+      return pt.matrixTransform(this.ctm);
     },
     down(e) {
       e.preventDefault();
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      // One finger at a time: a resting palm or second finger must not scribble.
+      if (e.pointerType === "touch" && [...this.active.values()].some((a) => a.type === "touch")) return;
+      this.ctm = null; // page may have scrolled since the last stroke
+      Hints.onDraw();
       Board.svg.setPointerCapture(e.pointerId);
       Coach.stopHand();
       const p = this.toSvg(e);
       const d = `M${p.x.toFixed(1)} ${p.y.toFixed(1)} L${(p.x + 0.01).toFixed(2)} ${p.y.toFixed(1)}`;
       const path = el("path", { d, class: "ink" }, $("layer-ink"));
-      this.active.set(e.pointerId, { path, d, last: p });
+      this.active.set(e.pointerId, { path, d, last: p, type: e.pointerType });
       this.cover(p);
     },
     move(e) {
@@ -175,10 +192,13 @@
       if (!this.active.has(e.pointerId)) return;
       this.active.delete(e.pointerId);
       this.check();
+      if (!this.completed && !this.active.size) Hints.onPause();
     },
     cover(p) {
       this.samples.forEach((pts) => pts.forEach((q) => { if (!q.hit && Math.hypot(q.x - p.x, q.y - p.y) < COVER_RADIUS) q.hit = true; }));
     },
+    /** Index of the first stroke not yet traced enough, or -1. */
+    nextStroke() { return this.samples.findIndex((_, i) => !this.strokeDone(i)); },
     strokeDone(i) { const pts = this.samples[i]; return pts.filter((q) => q.hit).length / pts.length >= COVER_NEEDED; },
     check() {
       if (this.completed) return;
@@ -198,7 +218,7 @@
   /* ---------------- Coach: mascot + demo hand ---------------- */
   const Coach = {
     handTimer: null, anim: null,
-    say(msg) { const b = $("mascot-bubble"); b.textContent = msg; b.classList.remove("say"); void b.offsetWidth; b.classList.add("say"); },
+    say(msg, hint) { const b = $("mascot-bubble"); b.textContent = msg; b.classList.toggle("hint", !!hint); b.classList.remove("say"); void b.offsetWidth; b.classList.add("say"); },
     /** Show a pointing hand travelling along stroke 1..n, one at a time. */
     demo() {
       this.stopHand();
@@ -225,6 +245,57 @@
     scheduleDemo() {
       clearTimeout(this.handTimer);
       this.handTimer = setTimeout(() => { if (!$("layer-ink").childNodes.length) this.demo(); }, 2200);
+    }
+  };
+
+  /* ---------------- Hints: gentle AI prompt when a child pauses ---------------- */
+  const HINT_PAUSE_MS = 4500;   // stillness after lifting the finger before a hint
+  const HINT_IDLE_MS = 9000;    // no drawing at all after a lesson opens
+  const HINT_GAP_MS = 15000;    // never hint more often than this
+  const HINT_MAX = 3;           // per lesson visit
+  const Hints = {
+    key: "littleHandsHints", on: true, timer: null, last: 0, count: 0, seq: 0,
+    load() { try { this.on = localStorage.getItem(this.key) !== "off"; } catch (e) { /* fine */ } this.sync(); },
+    toggle() {
+      this.on = !this.on;
+      try { localStorage.setItem(this.key, this.on ? "on" : "off"); } catch (e) { /* fine */ }
+      this.sync();
+      if (!this.on) this.cancel();
+    },
+    sync() { $("btn-hints").setAttribute("aria-pressed", String(this.on)); },
+    cancel() { clearTimeout(this.timer); this.seq++; document.querySelectorAll(".start-dot.nudge").forEach((d) => d.classList.remove("nudge")); },
+    startLesson() { this.cancel(); this.count = 0; this.arm(HINT_IDLE_MS); },
+    onDraw() { this.cancel(); },
+    onPause() { this.arm(HINT_PAUSE_MS); },
+    arm(ms) {
+      clearTimeout(this.timer);
+      if (!this.on) return;
+      this.timer = setTimeout(() => this.fire(), ms);
+    },
+    fire() {
+      if (!this.on || Tracer.completed || Tracer.active.size || !$("celebrate").hidden) return;
+      if (this.count >= HINT_MAX || Date.now() - this.last < HINT_GAP_MS) return;
+      this.count++; this.last = Date.now();
+      const L = lesson(), Lang = State.language;
+      const free = !Tracer.samples.length;
+      const idx = free ? -1 : Math.max(0, Tracer.nextStroke());
+      if (idx >= 0) { const dot = document.querySelectorAll("#layer-guide .start-dot")[idx]; if (dot) dot.classList.add("nudge"); }
+      const mySeq = ++this.seq;
+      const fallback = this.local(Lang, idx);
+      fetch("/api/hint", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language: Lang.name, letter: L.letter, word: L.word, strokeNumber: idx + 1, strokeCount: Tracer.samples.length, free: free })
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null) // offline or GitHub Pages: no hint service
+        .then((res) => {
+          if (mySeq !== this.seq || Tracer.completed) return; // child started drawing again
+          Coach.say(res && res.hint ? res.hint : fallback, true);
+        });
+    },
+    local(Lang, idx) {
+      if (idx < 0) return Lang.ui.freeDraw;
+      return Lang.code === "en" ? "Find green dot number " + (idx + 1) + " and slide along!" : Lang.ui.instructions;
     }
   };
 
@@ -264,6 +335,7 @@
       document.documentElement.lang = Lang.code;
       $("big-letter").textContent = L.letter; $("big-letter").style.fontFamily = font;
       $("word-image").textContent = L.image;
+      $("word-image").classList.toggle("many", Array.from(L.image).length > 2);
       const wt = $("word-text"); wt.style.fontFamily = font; wt.innerHTML = "";
       if (Lang.code === "en" && L.word.startsWith(L.letter)) {
         const f = document.createElement("span"); f.className = "first"; f.textContent = L.word[0];
@@ -283,6 +355,7 @@
       Progress.setLast(Lang.code, State.index);
       this.updateHeader();
       Coach.scheduleDemo();
+      Hints.startLesson();
     },
     updateHeader() {
       const Lang = State.language, total = Lang.lessons.length;
@@ -315,14 +388,15 @@
       Lesson.render();
       $("btn-home").focus();
     },
-    goHome() { Coach.stopHand(); Celebrate.hide(); document.documentElement.lang = "en"; Home.render(); this.show("home-screen"); },
+    goHome() { Hints.cancel(); Coach.stopHand(); Celebrate.hide(); document.documentElement.lang = "en"; Home.render(); this.show("home-screen"); },
     bindControls() {
       $("btn-home").onclick = () => this.goHome();
       $("btn-prev").onclick = () => Lesson.go(-1);
       $("btn-next").onclick = () => Lesson.go(1);
-      $("btn-clear").onclick = () => { $("layer-ink").innerHTML = ""; Tracer.reset(); Board.guidePaths.forEach((p) => p.classList.remove("done")); Coach.say(State.language.ui.praise[2]); };
+      $("btn-clear").onclick = () => { $("layer-ink").innerHTML = ""; Tracer.reset(); Hints.startLesson(); Board.guidePaths.forEach((p) => p.classList.remove("done")); Coach.say(State.language.ui.praise[2]); };
       $("btn-replay").onclick = () => { Coach.stopHand(); Board.replay(); };
       $("btn-help").onclick = () => Coach.demo();
+      $("btn-hints").onclick = () => Hints.toggle();
       $("btn-arrows").onclick = (e) => {
         State.showDirections = !State.showDirections;
         e.currentTarget.setAttribute("aria-pressed", String(State.showDirections));
@@ -343,6 +417,7 @@
       Board.init();
       Tracer.init();
       this.bindControls();
+      Hints.load();
       Home.render();
     }
   };

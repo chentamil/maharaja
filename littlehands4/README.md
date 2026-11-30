@@ -31,3 +31,6 @@ Tamil (அ ஆ இ ஈ உ) and Telugu (అ ఆ ఇ ఈ ఉ) lessons are marked 
 1. Create a GitHub repository and upload the contents of this folder (index.html at the root).
 2. Repository → Settings → Pages → Source: "Deploy from a branch", branch `main`, folder `/ (root)` → Save.
 3. After a minute your site is live at `https://<username>.github.io/<repo>/`. All paths are relative, so nothing else is needed.
+
+## Tracing hints
+The 💡 Hints button (saved per device) lets the owl offer a short encouraging prompt when a child pauses (4.5 s after lifting the finger, or 9 s without drawing; at most 3 per letter). Hints come from the Lovable app's `/api/hint`; on GitHub Pages or offline a built-in hint is shown instead.

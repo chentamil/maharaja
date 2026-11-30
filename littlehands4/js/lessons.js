@@ -38,6 +38,7 @@ const EN_UI = {
 const LITTLE_HANDS_LANGUAGES = [
   {
     code: "en",
+    category: "alphabets",
     name: "English",
     nativeLabel: "English",
     sample: "Aa",
@@ -74,6 +75,31 @@ const LITTLE_HANDS_LANGUAGES = [
     ]
   },
 
+
+  /* NUMBERS 0–9 – same tracing engine, same data shape as letters. */
+  {
+    code: "num",
+    category: "numbers",
+    name: "Numbers",
+    nativeLabel: "Numbers",
+    sample: "123",
+    theme: "mango",
+    fontFamily: "'Baloo 2', 'Fredoka', system-ui, sans-serif",
+    ui: EN_UI,
+    lessons: [
+      { letter: "0", word: "Zero", meaning: "Zero – an empty jar", image: "🫙", strokes: strokes("M50 15 C20 15 20 85 50 85 C80 85 80 15 50 15") },
+      { letter: "1", word: "One", meaning: "One Sun", image: "☀️", strokes: strokes("M36 28 L52 15 L52 85") },
+      { letter: "2", word: "Two", meaning: "Two Apples", image: "🍎🍎", strokes: strokes("M28 30 C30 10 72 10 72 33 C72 52 40 65 28 85 L74 85") },
+      { letter: "3", word: "Three", meaning: "Three Stars", image: "⭐⭐⭐", strokes: strokes("M30 24 C44 8 72 14 70 33 C68 47 54 50 46 50 C70 50 76 70 68 80 C58 92 34 90 28 78") },
+      { letter: "4", word: "Four", meaning: "Four Balloons", image: "🎈🎈🎈🎈", strokes: strokes("M58 15 L24 62 L78 62", "M60 15 L60 85") },
+      { letter: "5", word: "Five", meaning: "Five Flowers", image: "🌸🌸🌸🌸🌸", strokes: strokes("M34 15 L31 47 C50 38 72 45 72 64 C72 88 40 92 28 78", "M34 15 L70 15") },
+      { letter: "6", word: "Six", meaning: "Six Fish", image: "🐟🐟🐟🐟🐟🐟", strokes: strokes("M66 18 C40 10 26 35 27 60 C28 88 72 88 72 63 C72 42 34 42 28 62") },
+      { letter: "7", word: "Seven", meaning: "Seven Ladybugs", image: "🐞🐞🐞🐞🐞🐞🐞", strokes: strokes("M28 15 L72 15 L42 85") },
+      { letter: "8", word: "Eight", meaning: "Eight Butterflies", image: "🦋🦋🦋🦋🦋🦋🦋🦋", strokes: strokes("M50 15 C28 15 28 48 50 50 C74 52 74 85 50 85 C26 85 26 52 50 50 C72 48 72 15 50 15") },
+      { letter: "9", word: "Nine", meaning: "Nine Balls", image: "⚽⚽⚽⚽⚽⚽⚽⚽⚽", strokes: strokes("M70 32 C66 12 30 12 30 34 C30 56 70 54 70 32 L70 85") }
+    ]
+  },
+
   /* ------------------------------------------------------------------
    * TAMIL – PLACEHOLDER STROKES
    * Verified handwriting stroke data is NOT yet available, so these
@@ -85,6 +111,7 @@ const LITTLE_HANDS_LANGUAGES = [
    * ------------------------------------------------------------------ */
   {
     code: "ta",
+    category: "alphabets",
     name: "Tamil",
     nativeLabel: "தமிழ்",
     sample: "அ",
@@ -110,6 +137,7 @@ const LITTLE_HANDS_LANGUAGES = [
   /* TELUGU – PLACEHOLDER STROKES (same rules as Tamil above) */
   {
     code: "te",
+    category: "alphabets",
     name: "Telugu",
     nativeLabel: "తెలుగు",
     sample: "అ",
